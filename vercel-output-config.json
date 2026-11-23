@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "routes": [
+    {
+      "src": "^/?$",
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/wellness/?$",
+      "dest": "/wellness/index.html"
+    },
+    {
+      "src": "^/wellness/activity/?$",
+      "dest": "/wellness/activity/index.html"
+    },
+    {
+      "src": "^/wellness/approvals/?$",
+      "dest": "/wellness/approvals/index.html"
+    },
+    {
+      "src": "^/wellness/intelligence/?$",
+      "dest": "/wellness/intelligence/index.html"
+    },
+    {
+      "src": "^/wellness/knowledge/?$",
+      "dest": "/wellness/knowledge/index.html"
+    },
+    {
+      "src": "^/wellness/orders/?$",
+      "dest": "/wellness/orders/index.html"
+    },
+    {
+      "src": "^/wellness/performance/?$",
+      "dest": "/wellness/performance/index.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/.*$",
+      "dest": "/404.html",
+      "status": 404
+    }
+  ]
+}

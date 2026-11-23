@@ -1,0 +1,33 @@
+'use client';
+import {useEffect,useRef,useState,useMemo} from 'react';
+import Link from 'next/link';
+import {useWellness} from '../provider';
+import {employees,type EmployeeId} from '../employees';
+import {reference,label} from '../projections';
+import {employeeView,handoffs,roleName,recordedTime} from '../workflow';
+import {RecordLink} from '../workflow-ui';
+import {officePeople} from './projection';
+import {responsibilities} from '../intelligence';
+import {taskDescription} from '../public-presentation';
+import {employeeExplorer,visitorRoles} from '../visitor';
+import './office.css';
+export default function WellnessOffice(){
+ const {snapshot:s,wall,pause,resume,publicView}=useWellness();
+ const host=useRef<HTMLDivElement>(null);const view=useRef<import('./scene').OfficeView|null>(null);
+ const latest=useRef({s,wall});latest.current={s,wall};
+ const [selected,select]=useState<EmployeeId>('wellness:ceo');const selectedRef=useRef(selected);selectedRef.current=selected;const [error,setError]=useState(false);
+ useEffect(()=>{let cancelled=false;let cleanup=()=>{};
+ import('./scene').then(({mountOffice})=>{if(cancelled||!host.current)return;const result=mountOffice(host.current,id=>select(id));view.current=result;result.selectEmployee(selectedRef.current);cleanup=()=>result.destroy();if(latest.current.s)result.sync(latest.current.s,latest.current.wall);}).catch(()=>{if(!cancelled)setError(true);});
+ return()=>{cancelled=true;cleanup();view.current=null;};},[]);
+ useEffect(()=>{if(s)view.current?.sync(s,wall);},[s,wall]);
+ useEffect(()=>{view.current?.selectEmployee(selected);},[selected]);
+ const explorer=useMemo(()=>s?employeeExplorer(s,selected):null,[s,selected]);
+ if(!s||!explorer)return null;const person=officePeople(s).find(p=>p.id===selected)!;const detail=employeeView(s,selected);const handoff=handoffs(s).at(-1);const roster=employees.map(e=>employeeView(s,e.id));
+ return <section className="wo"><header><div><h2>Wellness AI Office</h2><p className="wo-instruction">Select an employee in the office or use the eight buttons below. Read their recent work, task transfers and guides.</p>{!publicView && <small>Run {reference(s.run)} · {s.counters.tasks} tasks · {s.domain.orders.length} orders</small>}</div>{!publicView && <button onClick={s.pause?resume:pause}>{s.pause?'Resume':'Pause'}</button>}</header>
+ <div ref={host} className="wo-canvas" role="img" aria-label="Eight-person operations office. Use the employee buttons below for accessible details."/>{error&&<p role="alert">Office rendering unavailable. Recorded employee details remain available below.</p>}
+ <p className="wo-caption">{s.pause?'Run paused · visual movement stopped.':'Employee activity follows recorded workflow events.'} Meetings show where work passed from one employee to another.</p>
+ <nav aria-label="Select Wellness employee">{roster.map(e=><button key={e.id} aria-pressed={selected===e.id} aria-controls="wellness-employee-detail" onClick={()=>select(e.id)}><strong>{visitorRoles[e.id]}</strong><span>{e.state}</span><small>{e.task?reference(e.task.id):'No assignment'}</small></button>)}</nav>
+ <article id="wellness-employee-detail" aria-labelledby="wellness-selected-name"><small className="wo-eyebrow">SELECTED EMPLOYEE</small><h3 id="wellness-selected-name" aria-live="polite">{visitorRoles[selected]} · {detail.state}</h3><p>Role: {visitorRoles[selected]} · {person.onBreak?'Scheduled break':`${person.pose} · ${detail.pending.length} pending · ${detail.blocked.length} blocked`}</p><p>{detail.reason?label(detail.reason):'No delay reason recorded'}</p>{detail.task?<div className="wo-records"><p>{taskDescription(detail.task.scenario.kind)}: <RecordLink kind="task" id={detail.task.id}/> · {label(detail.task.status)} · {label(detail.step??'No current stage')}</p>{detail.order&&<p>Order: <RecordLink kind="order" id={detail.order}/></p>}<p>Review: <RecordLink kind="review" id={detail.review}/></p></div>:<p>No current task</p>}{detail.blocked.map(t=><p key={t.id}><RecordLink kind="task" id={t.id}/> · {t.status} · {label(t.reason??'No reason recorded')}</p>)}<h4>Responsibilities</h4><p>{responsibilities[selected]}</p><div className="wo-evidence"><div><h4>Assigned tasks</h4>{explorer.assignments.length?<ul>{explorer.assignments.map(t=><li key={t.id}><RecordLink kind="task" id={t.id}/> · {label(t.status)} · {label(t.reason??'No blocker recorded')}</li>)}</ul>:<p>No current, pending or blocked assignment recorded.</p>}<h4>Completed workflow stages</h4><p>{explorer.completed.length} completed workflow stages</p><p>Based on available activity records.</p><ul>{explorer.completed.slice(-3).reverse().map(e=><li key={e.sequence}><RecordLink kind="task" id={e.task}/> · {label(e.step!)} · {recordedTime(e.wall)}</li>)}</ul><h4>Recent task transfers</h4>{explorer.transfers.length?<ul>{explorer.transfers.slice(-3).reverse().map(e=><li key={e.sequence}>{roleName(e.actor)} → {roleName(e.receiver)} · <RecordLink kind="task" id={e.task}/> · {label(e.step!)} · {recordedTime(e.wall)}</li>)}</ul>:<p>No recent task transfers.</p>}</div><div><h4>Relevant published procedures</h4><ul>{explorer.procedures.map(n=><li key={n.id}><Link prefetch={false} href="/wellness/knowledge">{n.title} · v{n.version}</Link></li>)}</ul><h4>Knowledge activity</h4><p>{explorer.consultations.length} recent guide consultations</p><p>{explorer.successful.length} recorded successful uses</p><p>Counts are based on available activity records and may cover different periods.</p><ul>{explorer.consultations.slice(-3).reverse().map(u=><li key={u.id}>{reference(u.note)} v{u.version} · <RecordLink kind="task" id={u.task}/> · {label(u.step)} · Consultation</li>)}</ul><ul>{explorer.successful.slice(-3).reverse().map(h=><li key={h.id}>{reference(h.note)} v{h.version} · <RecordLink kind="task" id={h.task}/> · Successful use · {recordedTime(h.wall)}</li>)}</ul><p>Opening a guide and using it successfully are recorded separately.</p></div></div><h4>Recent recorded activity</h4><ul>{detail.events.slice(0,3).map(e=><li key={e.sequence}>{label(e.type)} · <RecordLink kind="task" id={e.task}/> · {recordedTime(e.wall)}</li>)}</ul></article>
+ {handoff&&<aside className="wo-handoff"><small>LATEST RECORDED HANDOFF · {recordedTime(handoff.wall)}</small><p><strong>{roleName(handoff.actor)} → {roleName(handoff.receiver)}</strong></p><p><RecordLink kind="task" id={handoff.task}/> · Completed {label(handoff.step!)} · Recipient execution is shown by its own assignment.</p></aside>}
+ <footer><Link prefetch={false} href="/wellness/orders">Order Management →</Link><Link prefetch={false} href="/wellness/approvals">Approval Center →</Link></footer></section>;
+}

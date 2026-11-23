@@ -1,0 +1,1 @@
+import {WellnessProvider} from '@/features/wellness/provider';import {WellnessShell} from '@/features/wellness/dashboard';import '@/features/wellness/wellness.css';export default function Layout({children}:{children:React.ReactNode}){return <WellnessProvider publicView><WellnessShell>{children}</WellnessShell></WellnessProvider>}

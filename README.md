@@ -1,9 +1,14 @@
 # Sitework Wellness Store
 
-A frontend-only interactive showcase of an AI operations team. Open the dashboard to watch work move from customer inquiries through order processing, payments, delivery, and reporting.
+Standalone source for the static Sitework Wellness Store portfolio release. The application runs in the browser and uses IndexedDB for its simulated operations. The build requires no environment variables.
 
-The eight roles are AI CEO, Executive Secretary, Sales & Customer Support, Order Processing, Inventory, Fulfillment & Delivery, Finance, and Quality & Compliance.
+Use Node.js 22 or later and run:
 
-Activity is saved in this browser using IndexedDB. The showcase uses generated business scenarios and does not process real customers, payments, or orders.
+```sh
+npm ci
+npm run build
+```
 
-Serve the repository root with a static web server. The built pages and assets are already included.
+The static website is written to `out/`. To prepare the same directory structure and routing rules used by the existing Vercel release package, run `npm run build:vercel`. This writes a local prebuilt package under `.vercel/output/`.
+
+This source snapshot is based on the Wellness release package `wellness-compatible-13a260bc667f-release`. Browser checkpoints and account information belong outside the repository.
